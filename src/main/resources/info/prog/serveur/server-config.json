@@ -1,0 +1,10 @@
+{
+  "hostname": "localhost",
+  "port": 9090,
+  "protocol": "TCP",
+  "messageFormat": "JSON",
+  "maxConnections": 10,
+  "timeout": 30000,
+  "verboseLogging": true,
+  "customHeader": "X-Server-Info: JavaServ/1.0"
+}
