@@ -51,7 +51,6 @@ public class ConfigLoader {
     private static ServerConfig parseConfig(JSONObject json) throws ServerException {
         ServerConfig config = new ServerConfig();
 
-        // Chargement des valeurs avec validation
         if (json.has("hostname")) {
             config.setHostname(json.getString("hostname"));
         }

@@ -17,10 +17,10 @@ public class Main {
             ServerConfig config;
             try {
                 config = ConfigLoader.loadConfigFromResource("/info/prog/serveur/server-config.json");
-                System.out.println("✅ Configuration chargée depuis server-config.json");
+                System.out.println("Configuration chargée depuis server-config.json");
             } catch (Exception e) {
-                System.err.println("❌ Erreur lors du chargement de la configuration: " + e.getMessage());
-                System.out.println("🔄 Utilisation de la configuration par défaut");
+                System.err.println("Erreur lors du chargement de la configuration: " + e.getMessage());
+                System.out.println("Utilisation de la configuration par défaut");
                 config = new ServerConfig();
                 config.setHostname(localIp);
                 config.setPort(9090);
@@ -41,7 +41,7 @@ public class Main {
             server.addClientHandler(new ClientHandler() {
                 @Override
                 public void onClientConnected(ClientConnection client) {
-                    System.out.println("✅ Nouveau client connecté: " + client.getAddress() +
+                    System.out.println("Nouveau client connecté: " + client.getAddress() +
                             " - ID: " + client.getId());
 
                     String welcomeMsg = "Bienvenue sur le serveur! Vous êtes connecté avec l'ID: " + client.getId();
@@ -50,13 +50,13 @@ public class Main {
 
                 @Override
                 public void onMessageReceived(ClientConnection client, String message) {
-                    System.out.println("📩 Message reçu de " + client.getAddress() + ": " + message);
+                    System.out.println("Message reçu de " + client.getAddress() + ": " + message);
 
                     String response = "Serveur a reçu: " + message;
                     server.sendMessage(client, response);
 
                     if (message.startsWith("/broadcast ")) {
-                        String broadcastMsg = "📢 [" + client.getAddress() + "]: " +
+                        String broadcastMsg = "[" + client.getAddress() + "]: " +
                                 message.substring(11);
                         server.broadcastMessage(broadcastMsg);
                     }
@@ -64,21 +64,21 @@ public class Main {
 
                 @Override
                 public void onClientDisconnected(ClientConnection client, String reason) {
-                    System.out.println("❌ Client déconnecté: " + client.getAddress() +
+                    System.out.println("Client déconnecté: " + client.getAddress() +
                             " - Raison: " + reason);
 
-                    String disconnectMsg = "ℹ️ Client " + client.getAddress() + " s'est déconnecté";
+                    String disconnectMsg = "ℹClient " + client.getAddress() + " s'est déconnecté";
                     server.broadcastMessage(disconnectMsg);
                 }
 
                 @Override
                 public void onError(ClientConnection client, Exception exception) {
-                    System.err.println("❌ Erreur avec le client " + client.getAddress() +
+                    System.err.println("Erreur avec le client " + client.getAddress() +
                             ": " + exception.getMessage());
                 }
             });
 
-            System.out.println("🚀 Démarrage du serveur " + server.getConfig().getProtocol().getFullName() +
+            System.out.println("Démarrage du serveur " + server.getConfig().getProtocol().getFullName() +
                     " sur " + config.getHostname() + ":" + config.getPort());
             server.start();
 
@@ -95,7 +95,7 @@ public class Main {
             System.out.println("====================================\n");
 
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                System.out.println("\n🛑 Arrêt du serveur en cours...");
+                System.out.println("\nArrêt du serveur en cours...");
                 server.stop();
                 System.out.println("Serveur arrêté proprement.");
             }));
@@ -104,13 +104,13 @@ public class Main {
                 Thread.sleep(5000);
 
                 if (server.getConnectedClientsCount() > 0) {
-                    System.out.println("📊 Statut: " + server.getConnectedClientsCount() +
+                    System.out.println("Statut: " + server.getConnectedClientsCount() +
                             " client(s) connecté(s)");
                 }
             }
 
         } catch (Exception e) {
-            System.err.println("❌ Erreur lors du démarrage du serveur: " + e.getMessage());
+            System.err.println("Erreur lors du démarrage du serveur: " + e.getMessage());
             e.printStackTrace();
         }
     }
