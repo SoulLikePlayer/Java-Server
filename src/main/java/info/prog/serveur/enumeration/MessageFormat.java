@@ -32,6 +32,20 @@ public enum MessageFormat {
         return description;
     }
 
+    /**
+     * Vérifie si le format nécessite un parsing spécial
+     */
+    public boolean isStructured() {
+        return this == JSON || this == XML || this == PROTOBUF;
+    }
+
+    /**
+     * Vérifie si le format est textuel
+     */
+    public boolean isTextual() {
+        return this == JSON || this == XML || this == PLAIN_TEXT;
+    }
+
     @Override
     public String toString() {
         return name() + " (" + fullName + ")";

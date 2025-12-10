@@ -1,7 +1,7 @@
 package info.prog.client;
 
-import info.prog.enumeration.MessageFormat;
-import info.prog.enumeration.ProtocolType;
+import info.prog.serveur.enumeration.MessageFormat;
+import info.prog.serveur.enumeration.ProtocolType;
 import org.json.JSONObject;
 
 import java.io.*;
@@ -429,8 +429,8 @@ public class ClientCLI {
      */
     public static void main(String[] args) {
         try {
-            String serverAddress = "10.173.232.200";
-            int serverPort = 9090;
+            String serverAddress = "localhost";
+            int serverPort = 8080;
             ProtocolType protocol = ProtocolType.TCP;
             boolean useJson = true;
 
