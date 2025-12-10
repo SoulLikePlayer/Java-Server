@@ -2,6 +2,7 @@ package info.prog.client;
 
 import info.prog.enumeration.MessageFormat;
 import info.prog.enumeration.ProtocolType;
+import org.json.JSONObject;
 
 import java.io.*;
 import java.net.*;
@@ -18,6 +19,7 @@ public class ClientCLI {
     private int serverPort;
     private ProtocolType protocol;
     private String username;
+    private MessageFormat messageFormat; // Ajout du format de message
 
     private Socket tcpSocket;
     private DatagramSocket udpSocket;
@@ -36,12 +38,14 @@ public class ClientCLI {
               /exit                 - Quitter le chat
               /clear                - Effacer l'écran
               /status               - Afficher le statut de connexion
+              /json                 - Basculer en mode JSON (défaut: texte)
             """;
 
     public ClientCLI(String serverAddress, int serverPort, ProtocolType protocol) {
         this.serverAddress = serverAddress;
         this.serverPort = serverPort;
         this.protocol = protocol;
+        this.messageFormat = MessageFormat.PLAIN_TEXT; // Format par défaut
         this.running = new AtomicBoolean(false);
     }
 
@@ -49,6 +53,7 @@ public class ClientCLI {
         try {
             System.out.println("╔════════════════════════════════════════╗");
             System.out.println("║        CLIENT DE CHAT EN CMD           ║");
+            System.out.println("║        MODE: " + messageFormat + "           ║");
             System.out.println("╚════════════════════════════════════════╝");
 
             Scanner scanner = new Scanner(System.in);
@@ -66,11 +71,13 @@ public class ClientCLI {
             System.out.println("  Serveur: " + serverAddress);
             System.out.println("  Port: " + serverPort);
             System.out.println("  Protocole: " + protocol);
+            System.out.println("  Format: " + messageFormat);
 
             // Établir la connexion
             if (connect()) {
                 System.out.println("✅ Connecté au serveur!");
                 System.out.println("\nTapez '/help' pour voir les commandes");
+                System.out.println("Tapez '/json' pour basculer en mode JSON");
                 System.out.println("════════════════════════════════════════");
 
                 running.set(true);
@@ -78,7 +85,7 @@ public class ClientCLI {
 
                 // Boucle principale pour envoyer des messages
                 while (running.get()) {
-                    System.out.print("[" + getCurrentTime() + "] " + username + " > ");
+                    System.out.print("[" + getCurrentTime() + "] " + username + " (" + messageFormat + ") > ");
                     String message = scanner.nextLine().trim();
 
                     if (message.isEmpty()) {
@@ -103,7 +110,19 @@ public class ClientCLI {
                     if (message.equalsIgnoreCase("/status")) {
                         System.out.println("Statut: Connecté à " + serverAddress + ":" + serverPort);
                         System.out.println("Protocole: " + protocol);
+                        System.out.println("Format: " + messageFormat);
                         System.out.println("Pseudo: " + username);
+                        continue;
+                    }
+
+                    if (message.equalsIgnoreCase("/json")) {
+                        if (messageFormat == MessageFormat.JSON) {
+                            messageFormat = MessageFormat.PLAIN_TEXT;
+                            System.out.println("✅ Mode texte activé");
+                        } else {
+                            messageFormat = MessageFormat.JSON;
+                            System.out.println("✅ Mode JSON activé");
+                        }
                         continue;
                     }
 
@@ -111,8 +130,9 @@ public class ClientCLI {
                     if (message.startsWith("/")) {
                         processCommand(message);
                     } else {
-                        // Message normal
-                        sendMessage(username + ": " + message);
+                        // Message normal - envoyer selon le format
+                        String formattedMessage = formatMessageForServer(message);
+                        sendRawMessage(formattedMessage);
                     }
                 }
             }
@@ -126,6 +146,47 @@ public class ClientCLI {
         }
     }
 
+    private String formatMessageForServer(String messageContent) {
+        switch (messageFormat) {
+            case JSON:
+                // Créer un objet JSON
+                return String.format(
+                        "{\"user\":\"%s\",\"command\":\"message\",\"content\":\"%s\",\"timestamp\":%d}",
+                        username,
+                        messageContent.replace("\"", "\\\""), // Échapper les guillemets
+                        System.currentTimeMillis()
+                );
+
+            case PLAIN_TEXT:
+            default:
+                // Format texte simple
+                return username + ": " + messageContent;
+        }
+    }
+
+    private String formatCommandForServer(String command, String content) {
+        switch (messageFormat) {
+            case JSON:
+                // Extraire la commande (sans le /)
+                String cmd = command.substring(1);
+                return String.format(
+                        "{\"user\":\"%s\",\"command\":\"%s\",\"content\":\"%s\",\"timestamp\":%d}",
+                        username,
+                        cmd,
+                        content != null ? content.replace("\"", "\\\"") : "",
+                        System.currentTimeMillis()
+                );
+
+            case PLAIN_TEXT:
+            default:
+                // Format texte simple
+                if (content != null && !content.isEmpty()) {
+                    return command + " " + content;
+                }
+                return command;
+        }
+    }
+
     private boolean connect() {
         try {
             switch (protocol) {
@@ -135,8 +196,18 @@ public class ClientCLI {
                     in = new BufferedReader(new InputStreamReader(tcpSocket.getInputStream()));
                     out = new PrintWriter(tcpSocket.getOutputStream(), true);
 
-                    // Envoyer un message d'identification
-                    out.println("/login " + username);
+                    // Envoyer un message d'identification au format JSON
+                    String loginMsg;
+                    if (messageFormat == MessageFormat.JSON) {
+                        loginMsg = String.format(
+                                "{\"user\":\"%s\",\"command\":\"login\",\"content\":\"connexion\",\"timestamp\":%d}",
+                                username,
+                                System.currentTimeMillis()
+                        );
+                    } else {
+                        loginMsg = "/login " + username;
+                    }
+                    out.println(loginMsg);
                     break;
 
                 case UDP:
@@ -144,8 +215,17 @@ public class ClientCLI {
                     udpSocket.setSoTimeout(5000);
 
                     // Envoyer un message d'identification
-                    String loginMsg = "/login " + username;
-                    byte[] buffer = loginMsg.getBytes();
+                    String loginMsgUdp;
+                    if (messageFormat == MessageFormat.JSON) {
+                        loginMsgUdp = String.format(
+                                "{\"user\":\"%s\",\"command\":\"login\",\"content\":\"connexion\",\"timestamp\":%d}",
+                                username,
+                                System.currentTimeMillis()
+                        );
+                    } else {
+                        loginMsgUdp = "/login " + username;
+                    }
+                    byte[] buffer = loginMsgUdp.getBytes();
                     InetAddress address = InetAddress.getByName(serverAddress);
                     DatagramPacket packet = new DatagramPacket(buffer, buffer.length, address, serverPort);
                     udpSocket.send(packet);
@@ -206,7 +286,7 @@ public class ClientCLI {
         receiveThread.start();
     }
 
-    private void sendMessage(String message) {
+    private void sendRawMessage(String message) {
         try {
             switch (protocol) {
                 case TCP:
@@ -230,34 +310,62 @@ public class ClientCLI {
     }
 
     private void processCommand(String command) {
-        if (command.equalsIgnoreCase("/users")) {
-            sendMessage("/list");
-        } else if (command.startsWith("/pm ")) {
-            sendMessage(command);
-        } else if (command.startsWith("/broadcast ")) {
-            sendMessage(command);
-        } else {
-            System.out.println("Commande non reconnue. Tapez /help pour l'aide.");
+        String content = null;
+        String cmd = command;
+
+        // Extraire le contenu si présent
+        if (command.contains(" ")) {
+            String[] parts = command.split(" ", 2);
+            cmd = parts[0];
+            content = parts[1];
         }
+
+        String formattedCommand = formatCommandForServer(cmd, content);
+        sendRawMessage(formattedCommand);
     }
 
     private void displayMessage(String message) {
-        // Sauvegarder la position du curseur
         System.out.print("\r");
 
-        // Afficher le message avec formatage
-        String time = getCurrentTime();
-        if (message.contains("ℹ") || message.contains("s'est déconnecté") || message.contains("connecté")) {
-            System.out.println("[" + time + "] ℹ " + message);
-        } else if (message.contains(username + ":")) {
-            // C'est notre propre message qui nous revient
-            System.out.println("[" + time + "] " + message);
-        } else {
-            System.out.println("[" + time + "] " + message);
+        try {
+            // Essayer de parser le message comme JSON
+            if (message.trim().startsWith("{") && message.trim().endsWith("}")) {
+                JSONObject json = new JSONObject(message);
+
+                int statusCode = json.optInt("status", 200);
+                String statusMsg = json.optString("statusMessage", "OK");
+
+                String user = json.optString("user", "Server");
+                String content = json.optString("message", json.optString("content", message));
+
+                String statusColor;
+                if (statusCode >= 200 && statusCode < 300) {
+                    statusColor = "\u001B[32m"; // Vert pour succès
+                } else if (statusCode >= 400 && statusCode < 500) {
+                    statusColor = "\u001B[33m"; // Jaune pour erreur client
+                } else if (statusCode >= 500) {
+                    statusColor = "\u001B[31m"; // Rouge pour erreur serveur
+                } else {
+                    statusColor = "\u001B[36m"; // Cyan pour autres
+                }
+
+                String resetColor = "\u001B[0m";
+
+                String display = "[" + getCurrentTime() + "] " +
+                        statusColor + statusCode + " " + statusMsg + resetColor +
+                        " | " + user + ": " + content;
+                System.out.println(display);
+
+            } else {
+                // Message texte simple
+                System.out.println("[" + getCurrentTime() + "] " + message);
+            }
+        } catch (Exception e) {
+            System.out.println("[" + getCurrentTime() + "] " + message);
         }
 
         // Réafficher le prompt
-        System.out.print("[" + getCurrentTime() + "] " + username + " > ");
+        System.out.print("[" + getCurrentTime() + "] " + username + " (" + messageFormat + ") > ");
         System.out.flush();
     }
 
@@ -266,7 +374,17 @@ public class ClientCLI {
 
         try {
             // Envoyer message de déconnexion
-            sendMessage("/logout " + username);
+            String logoutMsg;
+            if (messageFormat == MessageFormat.JSON) {
+                logoutMsg = String.format(
+                        "{\"user\":\"%s\",\"command\":\"logout\",\"content\":\"déconnexion\",\"timestamp\":%d}",
+                        username,
+                        System.currentTimeMillis()
+                );
+            } else {
+                logoutMsg = "/logout " + username;
+            }
+            sendRawMessage(logoutMsg);
 
             // Attendre que le thread de réception se termine
             if (receiveThread != null) {
@@ -314,6 +432,7 @@ public class ClientCLI {
             String serverAddress = "10.173.232.200";
             int serverPort = 9090;
             ProtocolType protocol = ProtocolType.TCP;
+            boolean useJson = true;
 
             for (int i = 0; i < args.length; i++) {
                 switch (args[i]) {
@@ -339,11 +458,16 @@ public class ClientCLI {
                     case "--udp":
                         protocol = ProtocolType.UDP;
                         break;
+                    case "--json":
+                        useJson = true;
+                        break;
                 }
             }
 
-            // Créer et démarrer le client
             ClientCLI client = new ClientCLI(serverAddress, serverPort, protocol);
+            if (useJson) {
+                System.out.println("Utilisez la commande /json après connexion pour basculer en mode JSON");
+            }
             client.start();
 
         } catch (Exception e) {
@@ -359,15 +483,17 @@ public class ClientCLI {
             
             Options:
               -h, --help           Afficher cette aide
-              -a, --address ADDR   Adresse du serveur (défaut: localhost)
+              -a, --address ADDR   Adresse du serveur (défaut: 10.173.232.200)
               -p, --port PORT      Port du serveur (défaut: 9090)
               --tcp                Utiliser TCP (défaut)
               --udp                Utiliser UDP
+              --json               Démarrer en mode JSON (sinon tapez /json après connexion)
               
             Exemples:
               java ClientCLI
               java ClientCLI -a 192.168.1.100 -p 9090
               java ClientCLI --udp -a localhost -p 9090
+              java ClientCLI --json -a 10.173.232.200 -p 9090
             """);
     }
 }
