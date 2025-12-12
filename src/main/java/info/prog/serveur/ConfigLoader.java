@@ -1,7 +1,8 @@
 package info.prog.serveur;
 
-import info.prog.enumeration.MessageFormat;
-import info.prog.enumeration.ProtocolType;
+import info.prog.serveur.enumeration.MessageFormat;
+import info.prog.serveur.enumeration.ProtocolType;
+import info.prog.serveur.exception.ServerException;
 import org.json.JSONObject;
 
 import java.io.IOException;

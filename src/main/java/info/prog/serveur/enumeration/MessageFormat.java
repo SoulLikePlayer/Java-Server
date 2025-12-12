@@ -1,4 +1,4 @@
-package info.prog.enumeration;
+package info.prog.serveur.enumeration;
 
 /**
  * Enumération des formats de message supportés par le serveur

@@ -1,7 +1,7 @@
 package info.prog.serveur;
 
-import info.prog.enumeration.MessageFormat;
-import info.prog.enumeration.ProtocolType;
+import info.prog.serveur.enumeration.MessageFormat;
+import info.prog.serveur.enumeration.ProtocolType;
 
 /**
  * Classe de configuration pour le serveur factice

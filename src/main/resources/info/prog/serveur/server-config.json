@@ -1,6 +1,6 @@
 {
   "hostname": "localhost",
-  "port": 9090,
+  "port": 8080,
   "protocol": "TCP",
   "messageFormat": "JSON",
   "maxConnections": 10,

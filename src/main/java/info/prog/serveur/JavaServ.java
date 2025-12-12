@@ -2,7 +2,8 @@ package info.prog.serveur;
 
 import info.prog.client.ClientConnection;
 import info.prog.client.ClientHandler;
-import info.prog.enumeration.ProtocolType;
+import info.prog.serveur.enumeration.ProtocolType;
+import info.prog.serveur.exception.ServerException;
 
 import java.io.*;
 import java.net.*;
@@ -99,8 +100,10 @@ public class JavaServ {
     }
 
     private void startTCPServer() throws IOException {
-        serverSocket = new ServerSocket(config.getPort(), 50, InetAddress.getByName(config.getHostname()));
-        System.out.println("Serveur TCP actif - En attente de connexions...");
+        serverSocket = new ServerSocket(config.getPort(), 50, InetAddress.getByName("0.0.0.0"));
+        System.out.println("Serveur TCP actif sur toutes les interfaces - En attente de connexions...");
+        System.out.println("Adresse IP locale: " + InetAddress.getLocalHost().getHostAddress());
+        System.out.println("Port: " + config.getPort());
 
         while (isRunning.get()) {
             try {

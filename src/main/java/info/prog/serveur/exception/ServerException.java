@@ -1,7 +1,7 @@
-package info.prog.serveur;
+package info.prog.serveur.exception;
 
 /**
- * Exception personnalisée pour les erreurs du serveur
+ * Exception pour les erreurs du serveur
  */
 public class ServerException extends Exception {
     public ServerException(String message) {

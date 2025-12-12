@@ -1,4 +1,4 @@
-package info.prog.enumeration;
+package info.prog.serveur.enumeration;
 
 /**
  * Codes HTTP utilisés pour les réponses du serveur
